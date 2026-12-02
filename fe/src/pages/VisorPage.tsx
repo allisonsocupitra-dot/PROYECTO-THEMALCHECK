@@ -28,6 +28,9 @@ import type { PuntoPdf, ExportarInformePayload } from '../api/Informes';
 
 type Herramienta = 'ninguna' | 'punto' | 'rectangulo' | 'circulo' | 'borrar';
 
+// Formatos que se pueden exportar desde el menú "Exportar" del visor
+type FormatoReporte = 'PDF' | 'DOC' | 'XLSX';
+
 // Resultado de medir una zona (rectángulo). Las posiciones están en % de la
 // imagen renderizada, igual que el resto de las coordenadas de las anotaciones.
 interface ResumenZona {
@@ -315,7 +318,7 @@ const dibujarAnotacionEnCanvas = (ctx: CanvasRenderingContext2D, a: Anotacion, a
   }
 };
 
-// ---------- Utilidades para exportar (PDF, DOC e imagen) ----------
+// ---------- Utilidades para exportar (PDF, DOC, Excel e imagen) ----------
 
 // Busca el primer valor definido entre varias posibles claves
 const buscarValor = (origen: unknown, claves: string[]): unknown => {
@@ -344,18 +347,26 @@ const formatearFechaPdf = (valor: unknown): string => {
   return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 };
 
-// Guarda un archivo: con "Guardar como" si el navegador lo permite; si no, descarga directa
+// Guarda un archivo: con "Guardar como" si el navegador lo permite; si falla
+// (archivo bloqueado, carpeta protegida, etc.), descarga directa a Descargas
 const guardarArchivo = async (blob: Blob, nombre: string, descripcion: string, mime: string) => {
   if ('showSaveFilePicker' in window) {
-    const ext = nombre.slice(nombre.lastIndexOf('.'));
-    const handle = await (window as any).showSaveFilePicker({
-      suggestedName: nombre,
-      types: [{ description: descripcion, accept: { [mime]: [ext] } }],
-    });
-    const writable = await handle.createWritable();
-    await writable.write(blob);
-    await writable.close();
-    return;
+    try {
+      const ext = nombre.slice(nombre.lastIndexOf('.'));
+      const handle = await (window as any).showSaveFilePicker({
+        suggestedName: nombre,
+        types: [{ description: descripcion, accept: { [mime]: [ext] } }],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return;
+    } catch (err: any) {
+      // Si la persona canceló el cuadro, se respeta y se sale sin descargar nada
+      if (err?.name === 'AbortError') throw err;
+      // Cualquier otro error: se sigue con la descarga directa de abajo
+      console.warn('No se pudo usar "Guardar como", se descarga directamente:', err);
+    }
   }
   const url = URL.createObjectURL(blob);
   const enlace = document.createElement('a');
@@ -819,9 +830,9 @@ const VisorPage: React.FC = () => {
     }, 500);
   };
 
-  // Exporta el reporte en PDF o DOC (Word). Ambos usan el mismo payload; cambia
-  // el endpoint al que se llama y el archivo que se guarda.
-  const handleExportarReporte = async (formato: 'PDF' | 'DOC') => {
+  // Exporta el reporte en PDF, DOC (Word) o XLSX (Excel). Los tres usan el mismo
+  // payload; cambia el generador al que se llama y el archivo que se guarda.
+  const handleExportarReporte = async (formato: FormatoReporte) => {
     if (!imagenActiva) return;
     setMenuExportarAbierto(false);
     setErrorExportacion(null);
@@ -915,13 +926,23 @@ const VisorPage: React.FC = () => {
       if (formato === 'PDF') {
         const pdfBlob = await exportarInforme(payload);
         await guardarArchivo(pdfBlob, `${nombreBase}.pdf`, 'Archivo PDF', 'application/pdf');
-      } else {
+      } else if (formato === 'DOC') {
         const docBlob = await exportarInformeDoc(payload);
         await guardarArchivo(
           docBlob,
           `${nombreBase}.docx`,
           'Documento de Word',
           'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        );
+      } else {
+        // exceljs se carga solo cuando se usa, para no engordar el bundle inicial
+        const { generarExcelInforme } = await import('../utils/excelInforme');
+        const xlsxBlob = await generarExcelInforme(payload);
+        await guardarArchivo(
+          xlsxBlob,
+          `${nombreBase}.xlsx`,
+          'Libro de Excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         );
       }
     } catch (err: any) {
@@ -933,7 +954,10 @@ const VisorPage: React.FC = () => {
       return; // no marcamos como registrado si falló o el usuario canceló
     }
 
-    registrarReporte(imagenActiva.archivo.name, imagenActiva.carpeta, formato);
+    // registrarReporte solo conoce PDF y DOC; el Excel no se registra
+    if (formato !== 'XLSX') {
+      registrarReporte(imagenActiva.archivo.name, imagenActiva.carpeta, formato);
+    }
     setAvisoPendiente(true);
     window.setTimeout(() => setAvisoPendiente(false), 3000);
   };
@@ -1371,6 +1395,9 @@ const VisorPage: React.FC = () => {
                               </button>
                               <button type="button" onClick={() => handleExportarReporte('DOC')}>
                                 <i className="fa-solid fa-file-word"></i> {t('visor.exportarDoc')}
+                              </button>
+                              <button type="button" onClick={() => handleExportarReporte('XLSX')}>
+                                <i className="fa-solid fa-file-excel"></i> {t('visor.exportarExcel')}
                               </button>
                               <button type="button" onClick={handleExportarImagen}>
                                 <i className="fa-solid fa-image"></i> {t('visor.exportarImagen')}

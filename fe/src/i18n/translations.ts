@@ -144,6 +144,7 @@ export const traducciones: Record<string, Entrada> = {
   'visor.sinSeleccion': { es: 'Selecciona una imagen para verla en detalle', en: 'Select an image to view it in detail' },
   'visor.exportarPdf': { es: 'Exportar reporte (PDF)', en: 'Export report (PDF)' },
   'visor.exportarDoc': { es: 'Exportar reporte (DOC)', en: 'Export report (DOC)' },
+  'visor.exportarExcel': { es: 'Exportar reporte (Excel)', en: 'Export report (Excel)' },
   'visor.exportarImagen': { es: 'Exportar imagen', en: 'Export image' },
   'visor.pendienteBackend': {
     es: 'Esta función se habilitará cuando el backend genere el reporte',

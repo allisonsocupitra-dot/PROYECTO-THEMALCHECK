@@ -39,13 +39,3 @@
 
 ---
 
-## RF013 - Comparación simultánea de imágenes
-- **ID:** RF013
-- **Nombre:** Comparación simultánea de imágenes
-- **Estado actual:** Pendiente (No implementado en la versión actual)
-- **Descripción funcional:** Permitir comparar dos imágenes térmicas lado a lado en pantalla de manera simultánea para contrastar temperaturas entre periodos o estados de un equipo.
-- **Detalle técnico:** En la versión instalada actual, `VisorPage.tsx` muestra una única imagen activa a la vez y permite alternar rápidamente entre las imágenes de la misma carpeta mediante pestañas superiores. No existe aún una vista dividida o dual lado a lado.
-- **Entradas:** Dos imágenes térmicas seleccionadas para comparación.
-- **Salidas:** Vista comparativa simultánea lado a lado.
-- **Prioridad:** Media (en backlog para futura iteración)
-- **Criterios de aceptación:** El usuario podrá abrir dos imágenes simultáneamente en vista dividida sin deformación ni degradación de rendimiento (pendiente de desarrollo).

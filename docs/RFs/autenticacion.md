@@ -26,8 +26,8 @@
 
 ---
 
-## RF015 - Cierre de sesión seguro
-- **ID:** RF015
+## RF014 - Cierre de sesión seguro
+- **ID:** RF014
 - **Nombre:** Cierre de sesión seguro
 - **Estado actual:** Implementado
 - **Descripción funcional:** El sistema permite cerrar la sesión activa desde cualquier vista autenticada y limpiar los datos de sesión almacenados en el navegador.
@@ -36,16 +36,3 @@
 - **Salidas:** Redirección a la página de inicio (`/`) y bloqueo de acceso posterior a rutas protegidas sin nueva autenticación.
 - **Prioridad:** Alta
 - **Criterios de aceptación:** Tras cerrar sesión, el usuario no puede acceder a vistas protegidas sin volver a iniciar sesión.
-
----
-
-## RF016 - Registro de cuentas de usuario
-- **ID:** RF016
-- **Nombre:** Registro de cuentas de usuario
-- **Estado actual:** Implementado (incorporado respecto al diseño inicial)
-- **Descripción funcional:** El sistema permite registrar nuevos usuarios indicando rol (`Técnico` o `Administrador`), nombre, apellido, correo electrónico y contraseña con confirmación.
-- **Detalle técnico:** Implementado en `RegisterPage.tsx` (`/registro`) y `POST /api/v1/auth/register` (`be/api/v1/endpoints/auth.py`). Valida unicidad de correo electrónico (HTTP 400 si ya existe), asigna el rol correspondiente desde la tabla `rol` y almacena la contraseña cifrada con `bcrypt`.
-- **Entradas:** Rol, nombre, apellido, correo electrónico, contraseña y confirmación.
-- **Salidas:** Creación de usuario en MySQL (HTTP 201), modal de confirmación y redirección a `/login`.
-- **Prioridad:** Alta
-- **Criterios de aceptación:** El usuario puede crear una cuenta nueva con correo único y confirmación de contraseña coincidente, quedando habilitado para iniciar sesión.

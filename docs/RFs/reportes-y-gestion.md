@@ -59,8 +59,8 @@
 
 ---
 
-## RF014 - Panel de control / Explorador de archivos termográficos
-- **ID:** RF014
+## RF013 - Panel de control / Explorador de archivos termográficos
+- **ID:** RF013
 - **Nombre:** Panel de control / Explorador de archivos termográficos
 - **Estado actual:** Implementado (adaptado como Explorador de Imágenes y Carpetas)
 - **Descripción funcional:** Presentar la vista principal tras iniciar sesión (`/dashboard`) para organizar carpetas termográficas, subir imágenes, inspeccionar rápidamente sus metadatos y abrirlas en el visor.
@@ -69,16 +69,3 @@
 - **Salidas:** Navegación organizada de proyectos/carpetas e inspección rápida previa al visor.
 - **Prioridad:** Alta
 - **Criterios de aceptación:** Al iniciar sesión, el usuario accede al explorador `/dashboard`, visualiza sus carpetas e imágenes restauradas y puede cargar, inspeccionar o abrir imágenes en `/visor`.
-
----
-
-## RF018 - Configuración de idioma de la interfaz
-- **ID:** RF018
-- **Nombre:** Configuración de idioma de la interfaz
-- **Estado actual:** Implementado (incorporado en la versión actual)
-- **Descripción funcional:** El sistema permite alternar el idioma de la interfaz entre Español e Inglés desde el modal de ajustes en la barra lateral de navegación.
-- **Detalle técnico:** Implementado en `ModalAjustes.tsx`, `LanguageContext.tsx` (persiste la selección en `sessionStorage` bajo `themalcheck_idioma`) y `fe/src/i18n/translations.ts`.
-- **Entradas:** Selección de idioma (`Español` / `English`).
-- **Salidas:** Actualización inmediata de los textos traducidos de la aplicación.
-- **Prioridad:** Baja
-- **Criterios de aceptación:** El usuario puede cambiar el idioma entre Español e Inglés desde Ajustes y la interfaz refleja el cambio inmediatamente.

@@ -13,23 +13,6 @@
 
 ---
 
-## RF017 - Medición térmica puntual/regional y recálculo de temperatura reflejada
-- **ID:** RF017
-- **Nombre:** Medición térmica puntual/regional y recálculo de temperatura reflejada
-- **Estado actual:** Implementado (incorporado en el visor actual)
-- **Descripción funcional:** El sistema permite al usuario dibujar anotaciones de medición sobre la imagen en el visor (puntos `SP#`, rectángulos `R#` y círculos/elipses `C#`, eligiendo color), calcular sus temperaturas reales mediante el SDK, agregar observaciones y ajustar la temperatura reflejada recalculando toda la imagen y sus mediciones.
-- **Detalle técnico:** Implementado en `VisorPage.tsx`, `TablaParametros.tsx`, `PUT /api/v1/imagenes/{id_imagen}/puntos`, `PUT /api/v1/imagenes/{id_imagen}/parametros` y `be/api/v1/endpoints/visor/circulos.py` + `comun.py`.
-  - Puntos (`SP#`): miden temperatura exacta del píxel (`temperatura_en_punto`).
-  - Rectángulos (`R#`) y Círculos (`C#`): calculan `valor_min`, `valor_avg`, `valor_max`, `ΔTemp` (`Máx − Mín`) y coordenadas del píxel más frío y más caliente (`pos_min`, `pos_max`), dibujados con marcadores azul y rojo.
-  - Guardado automático al crear/borrar figuras, botón manual **Guardar**, y bloqueo de navegación (`useBlocker`) si existen cambios pendientes en notas o figuras.
-  - En la tabla `PARÁMETROS` (`TablasPropiedades.tsx`), `Distancia`, `Humedad` y `Emisividad` se muestran en solo lectura; `Temp. reflejada` es el parámetro editable desde la interfaz (con debounce de 500 ms), aunque `PUT /api/v1/imagenes/{id_imagen}/parametros` soporta recibir los cuatro campos.
-- **Entradas:** Trazos sobre la imagen, color de marca, texto de observaciones y ajuste de temperatura reflejada (°C).
-- **Salidas:** Temperaturas calculadas en °C persistidas en `punto_medicion` y actualización inmediata del panel lateral y la imagen.
-- **Prioridad:** Alta
-- **Criterios de aceptación:** Cada punto y región dibujado obtiene su medición radiométrica real en imágenes DJI, persiste en MySQL junto con su color y observaciones, y se recalcula al modificar la temperatura reflejada.
-
----
-
 ## RF006 - Detección de anomalías térmicas
 - **ID:** RF006
 - **Nombre:** Detección de anomalías térmicas

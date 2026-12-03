@@ -23,7 +23,7 @@ import '../styles/styles.css';
 import '../styles/dashboard.css';
 import '../styles/visor.css';
 import '../styles/modal.css';
-import { exportarInforme, exportarInformeDoc } from '../api/Informes';
+import { exportarInforme, exportarInformeDoc, guardarInforme } from '../api/Informes';
 import type { PuntoPdf, ExportarInformePayload } from '../api/Informes';
 
 type Herramienta = 'ninguna' | 'punto' | 'rectangulo' | 'circulo' | 'borrar';
@@ -704,9 +704,115 @@ const VisorPage: React.FC = () => {
     return ok;
   };
 
+  // Arma el payload del informe con lo que se ve en pantalla (imagen con paleta, rango y marcas,
+  // mediciones, parámetros e info de la imagen). Lo usan Guardar, "Guardar y salir" y todas
+  // las exportaciones (PDF, DOC y Excel).
+  const construirPayloadInforme = async (): Promise<ExportarInformePayload> => {
+    if (!imagenActiva) throw new Error('No hay una imagen seleccionada');
+
+    const nombreBase = imagenActiva.archivo.name.replace(/\.[^/.]+$/, '');
+
+    // Imagen con paleta, rango y marcas tal como se ve en pantalla
+    const imagenBase64 = await componerImagenAnotada(urlImagenActiva, anotaciones);
+
+    // Measurements: SP# -> VALUE, R#/C# -> MAX / MIN / AVG
+    const puntosPdf: PuntoPdf[] = [];
+    let nPunto = 0;
+    let nRect = 0;
+    let nCirc = 0;
+    anotaciones.forEach((a) => {
+      if (a.tipo === 'punto') {
+        nPunto += 1;
+        puntosPdf.push({ etiqueta: `SP${nPunto}`, tipo: 'punto', valor: a.valorTemp ?? null });
+        return;
+      }
+      const esRect = a.tipo === 'rectangulo';
+      if (esRect) nRect += 1;
+      else nCirc += 1;
+      puntosPdf.push({
+        etiqueta: esRect ? `R${nRect}` : `C${nCirc}`,
+        tipo: 'region',
+        valor_max: a.resumen?.max ?? null,
+        valor_min: a.resumen?.min ?? null,
+        valor_avg: a.resumen?.avg ?? null,
+      });
+    });
+
+    // Parameters
+    const par = (imagenParaPanel?.parametros ?? {}) as Record<string, unknown>;
+    const parametros: Record<string, string> = {};
+    const distancia = conUnidad(buscarValor(par, ['distancia', 'distance']), ' m');
+    const humedad = conUnidad(buscarValor(par, ['humedad', 'humidity']), '%');
+    const emisividad = textoONada(buscarValor(par, ['emisividad', 'emissivity']));
+    const tempRefl = Number(par.tempReflejada);
+    if (distancia) parametros['Distance'] = distancia;
+    if (humedad) parametros['Humidity'] = humedad;
+    if (emisividad) parametros['Emissivity'] = emisividad;
+    if (Number.isFinite(tempRefl)) parametros['Reflected Temp'] = `${formatearTemperatura(tempRefl)}°C`;
+
+    // Image Info
+    const inf = (imagenActiva.infoImagen ?? {}) as Record<string, unknown>;
+    const infoImagen: Record<string, string> = {};
+    const agregar = (etiqueta: string, valor: string | undefined) => {
+      if (valor) infoImagen[etiqueta] = valor;
+    };
+    const lat = buscarValor(inf, ['latitud', 'latitude', 'lat']);
+    const lon = buscarValor(inf, ['longitud', 'longitude', 'lon', 'lng']);
+    agregar('Model', textoONada(buscarValor(inf, ['modelo', 'model'])));
+    agregar('Serial Number', textoONada(buscarValor(inf, ['numeroSerie', 'serie', 'serialNumber', 'numSerie'])));
+    agregar('Focal Length', conUnidad(buscarValor(inf, ['distanciaFocal', 'focal', 'focalLength']), ' mm'));
+    agregar('F-Number', textoONada(buscarValor(inf, ['apertura', 'fNumber', 'numeroF'])));
+    agregar('Width', textoONada(buscarValor(inf, ['ancho', 'width'])));
+    agregar('Height', textoONada(buscarValor(inf, ['alto', 'height'])));
+    agregar('Created', textoONada(buscarValor(inf, ['fechaCreacion', 'creada', 'created'])));
+    agregar('Modified', textoONada(buscarValor(inf, ['fechaModificacion', 'modificada', 'modified'])));
+    agregar(
+      'Coordinates',
+      textoONada(
+        buscarValor(inf, ['coordenadas', 'coordinates', 'gps']) ??
+          (lat !== undefined && lon !== undefined ? `${lat}, ${lon}` : undefined)
+      )
+    );
+
+    return {
+      nombre_archivo: nombreBase,
+      nivel_riesgo: 'TODO', // TODO: conectar con el campo real cuando exista en el visor
+      observaciones: notas || undefined,
+      estado: 'generado', // antes 'TODO': esa clave no existía en las traducciones (salía "estado.todo")
+      id_usuario: usuario?.id ? Number(usuario.id) : 0, // ajusta el campo según cómo guardes el id en AuthContext
+      fecha: formatearFechaPdf(imagenActiva.fecha),
+      imagen_base64: imagenBase64,
+      puntos: puntosPdf,
+      parametros,
+      info_imagen: infoImagen,
+      escala: {
+        temp_min: rangoTermico.tMin ?? limiteMin ?? null,
+        temp_max: rangoTermico.tMax ?? limiteMax ?? null,
+        colores: coloresPaletaActiva.map(String),
+      },
+    };
+  };
+
+  // Registra el informe en el backend SIN descargar nada: así le aparece al administrador
+  const guardarInformeSilencioso = async (): Promise<boolean> => {
+    if (!imagenActiva) return false;
+    try {
+      const payload = await construirPayloadInforme();
+      await guardarInforme(payload);
+      return true;
+    } catch (err: any) {
+      console.error('Error guardando el informe:', err);
+      setErrorExportacion(err?.message || 'No se pudo registrar el informe');
+      window.setTimeout(() => setErrorExportacion(null), 6000);
+      return false;
+    }
+  };
+
   const handleGuardar = async () => {
     const ok = await guardarTodo(imagenActiva?.idBackend ? [imagenActiva.id] : []);
-    if (ok) {
+    if (!ok) return;
+    const informeOk = await guardarInformeSilencioso();
+    if (informeOk) {
       setAvisoGuardado(true);
       window.setTimeout(() => setAvisoGuardado(false), 3000);
     }
@@ -776,7 +882,9 @@ const VisorPage: React.FC = () => {
 
   const handleModalGuardar = async () => {
     const ok = await guardarTodo();
-    if (ok && blocker.state === 'blocked') blocker.proceed();
+    if (!ok) return;
+    await guardarInformeSilencioso(); // también queda registrado para el administrador
+    if (blocker.state === 'blocked') blocker.proceed();
   };
   const handleModalSalir = () => {
     if (blocker.state === 'blocked') blocker.proceed();
@@ -830,8 +938,8 @@ const VisorPage: React.FC = () => {
     }, 500);
   };
 
-  // Exporta el reporte en PDF, DOC (Word) o XLSX (Excel). Los tres usan el mismo
-  // payload; cambia el generador al que se llama y el archivo que se guarda.
+  // Exporta el reporte en PDF, DOC (Word) o XLSX (Excel). Los tres usan el mismo payload.
+  // Cualquiera de los tres deja el informe registrado/actualizado para el administrador.
   const handleExportarReporte = async (formato: FormatoReporte) => {
     if (!imagenActiva) return;
     setMenuExportarAbierto(false);
@@ -841,109 +949,36 @@ const VisorPage: React.FC = () => {
       // Se guardan puntos y notas antes de exportar, así la BD y el reporte coinciden
       if (imagenActiva.idBackend) await guardarTodo([imagenActiva.id]);
 
-      const nombreBase = imagenActiva.archivo.name.replace(/\.[^/.]+$/, '');
-
-      // Imagen con paleta, rango y marcas tal como se ve en pantalla
-      const imagenBase64 = await componerImagenAnotada(urlImagenActiva, anotaciones);
-
-      // Measurements: SP# -> VALUE, R#/C# -> MAX / MIN / AVG
-      const puntosPdf: PuntoPdf[] = [];
-      let nPunto = 0;
-      let nRect = 0;
-      let nCirc = 0;
-      anotaciones.forEach((a) => {
-        if (a.tipo === 'punto') {
-          nPunto += 1;
-          puntosPdf.push({ etiqueta: `SP${nPunto}`, tipo: 'punto', valor: a.valorTemp ?? null });
-          return;
-        }
-        const esRect = a.tipo === 'rectangulo';
-        if (esRect) nRect += 1;
-        else nCirc += 1;
-        puntosPdf.push({
-          etiqueta: esRect ? `R${nRect}` : `C${nCirc}`,
-          tipo: 'region',
-          valor_max: a.resumen?.max ?? null,
-          valor_min: a.resumen?.min ?? null,
-          valor_avg: a.resumen?.avg ?? null,
-        });
-      });
-
-      // Parameters
-      const par = (imagenParaPanel?.parametros ?? {}) as Record<string, unknown>;
-      const parametros: Record<string, string> = {};
-      const distancia = conUnidad(buscarValor(par, ['distancia', 'distance']), ' m');
-      const humedad = conUnidad(buscarValor(par, ['humedad', 'humidity']), '%');
-      const emisividad = textoONada(buscarValor(par, ['emisividad', 'emissivity']));
-      const tempRefl = Number(par.tempReflejada);
-      if (distancia) parametros['Distance'] = distancia;
-      if (humedad) parametros['Humidity'] = humedad;
-      if (emisividad) parametros['Emissivity'] = emisividad;
-      if (Number.isFinite(tempRefl)) parametros['Reflected Temp'] = `${formatearTemperatura(tempRefl)}°C`;
-
-      // Image Info
-      const inf = (imagenActiva.infoImagen ?? {}) as Record<string, unknown>;
-      const infoImagen: Record<string, string> = {};
-      const agregar = (etiqueta: string, valor: string | undefined) => {
-        if (valor) infoImagen[etiqueta] = valor;
-      };
-      const lat = buscarValor(inf, ['latitud', 'latitude', 'lat']);
-      const lon = buscarValor(inf, ['longitud', 'longitude', 'lon', 'lng']);
-      agregar('Model', textoONada(buscarValor(inf, ['modelo', 'model'])));
-      agregar('Serial Number', textoONada(buscarValor(inf, ['numeroSerie', 'serie', 'serialNumber', 'numSerie'])));
-      agregar('Focal Length', conUnidad(buscarValor(inf, ['distanciaFocal', 'focal', 'focalLength']), ' mm'));
-      agregar('F-Number', textoONada(buscarValor(inf, ['apertura', 'fNumber', 'numeroF'])));
-      agregar('Width', textoONada(buscarValor(inf, ['ancho', 'width'])));
-      agregar('Height', textoONada(buscarValor(inf, ['alto', 'height'])));
-      agregar('Created', textoONada(buscarValor(inf, ['fechaCreacion', 'creada', 'created'])));
-      agregar('Modified', textoONada(buscarValor(inf, ['fechaModificacion', 'modificada', 'modified'])));
-      agregar(
-        'Coordinates',
-        textoONada(
-          buscarValor(inf, ['coordenadas', 'coordinates', 'gps']) ??
-            (lat !== undefined && lon !== undefined ? `${lat}, ${lon}` : undefined)
-        )
-      );
-
-      const payload: ExportarInformePayload = {
-        nombre_archivo: nombreBase,
-        nivel_riesgo: 'TODO', // TODO: conectar con el campo real cuando exista en el visor
-        observaciones: notas || undefined,
-        estado: 'TODO', // TODO: conectar con el campo real
-        id_usuario: usuario?.id ? Number(usuario.id) : 0, // ajusta el campo según cómo guardes el id en AuthContext
-        fecha: formatearFechaPdf(imagenActiva.fecha),
-        imagen_base64: imagenBase64,
-        puntos: puntosPdf,
-        parametros,
-        info_imagen: infoImagen,
-        escala: {
-          temp_min: rangoTermico.tMin ?? limiteMin ?? null,
-          temp_max: rangoTermico.tMax ?? limiteMax ?? null,
-          colores: coloresPaletaActiva.map(String),
-        },
-      };
+      const payload = await construirPayloadInforme();
+      const nombreBase = payload.nombre_archivo;
 
       if (formato === 'PDF') {
+        // /exportar ya crea/actualiza el informe en la BD
         const pdfBlob = await exportarInforme(payload);
         await guardarArchivo(pdfBlob, `${nombreBase}.pdf`, 'Archivo PDF', 'application/pdf');
-      } else if (formato === 'DOC') {
-        const docBlob = await exportarInformeDoc(payload);
-        await guardarArchivo(
-          docBlob,
-          `${nombreBase}.docx`,
-          'Documento de Word',
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-        );
       } else {
-        // exceljs se carga solo cuando se usa, para no engordar el bundle inicial
-        const { generarExcelInforme } = await import('../utils/excelInforme');
-        const xlsxBlob = await generarExcelInforme(payload);
-        await guardarArchivo(
-          xlsxBlob,
-          `${nombreBase}.xlsx`,
-          'Libro de Excel',
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        );
+        // DOC y XLSX no pasan por /exportar, así que el informe se registra aparte
+        await guardarInforme(payload);
+
+        if (formato === 'DOC') {
+          const docBlob = await exportarInformeDoc(payload);
+          await guardarArchivo(
+            docBlob,
+            `${nombreBase}.docx`,
+            'Documento de Word',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          );
+        } else {
+          // exceljs se carga solo cuando se usa, para no engordar el bundle inicial
+          const { generarExcelInforme } = await import('../utils/excelInforme');
+          const xlsxBlob = await generarExcelInforme(payload);
+          await guardarArchivo(
+            xlsxBlob,
+            `${nombreBase}.xlsx`,
+            'Libro de Excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          );
+        }
       }
     } catch (err: any) {
       if (err?.name !== 'AbortError') {
@@ -956,7 +991,7 @@ const VisorPage: React.FC = () => {
 
     // registrarReporte solo conoce PDF y DOC; el Excel no se registra
     if (formato !== 'XLSX') {
-      registrarReporte(imagenActiva.archivo.name, imagenActiva.carpeta, formato);
+      registrarReporte(imagenActiva.archivo.name, imagenActiva.carpeta, formato, imagenActiva.id);
     }
     setAvisoPendiente(true);
     window.setTimeout(() => setAvisoPendiente(false), 3000);

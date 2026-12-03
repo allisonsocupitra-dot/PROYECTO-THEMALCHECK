@@ -1,3 +1,5 @@
+from urllib.parse import quote_plus
+
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
@@ -12,7 +14,12 @@ class Settings(BaseSettings):
     DB_PORT: str = "3355"
     DB_NAME: str = "thermalcheck"
 
-    DATABASE_URL: str = f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+    @property
+    def DATABASE_URL(self) -> str:
+        return (
+            f"mysql+pymysql://{self.DB_USER}:{quote_plus(str(self.DB_PASSWORD))}"
+            f"@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
+        )
 
     # --- Recuperación de contraseña ---
     SMTP_HOST: str = "smtp.gmail.com"

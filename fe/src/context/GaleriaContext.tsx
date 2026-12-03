@@ -21,6 +21,7 @@ import type { ImagenRestaurada } from '../api/GaleriaGuardada';
 
 export interface ReporteGenerado {
   id: string;
+  imagenId: string; // id de la ImagenCargada a la que pertenece el reporte
   nombreImagen: string;
   carpeta: string;
   formato: 'PDF' | 'DOC';
@@ -40,7 +41,13 @@ interface GaleriaContextType {
   eliminarImagenes: (carpetaId: string, imagenIds: string[]) => void;
   eliminarCarpeta: (carpetaId: string) => void;
   obtenerCarpeta: (id: string) => Carpeta | undefined;
-  registrarReporte: (nombreImagen: string, carpeta: string, formato: 'PDF' | 'DOC') => void;
+  obtenerImagen: (id: string) => ImagenCargada | undefined;
+  registrarReporte: (
+    nombreImagen: string,
+    carpeta: string,
+    formato: 'PDF' | 'DOC',
+    imagenId: string
+  ) => void;
   actualizarTemperaturaReflejada: (imagen: ImagenCargada, valor: number) => void;
   actualizarImagen: (imagenId: string, cambios: Partial<ImagenCargada>) => void;
 }
@@ -98,7 +105,7 @@ const recolectarImagenes = (c: Carpeta): ImagenCargada[] => [
   ...c.subcarpetas.flatMap(recolectarImagenes),
 ];
 
-// CORREGIDO: reconstruye el árbol de carpetas a partir de lo guardado en la BD
+// Reconstruye el árbol de carpetas a partir de lo guardado en la BD
 const reconstruirArbol = (restauradas: ImagenRestaurada[]): Carpeta[] => {
   const raiz: Carpeta[] = [{ ...CARPETA_INICIAL, imagenes: [], subcarpetas: [] }];
 
@@ -359,9 +366,18 @@ export const GaleriaProvider: React.FC<{ children: ReactNode }> = ({ children })
 
   const obtenerCarpeta = (id: string): Carpeta | undefined => buscarCarpetaPorId(carpetas, id);
 
-  const registrarReporte = (nombreImagen: string, carpeta: string, formato: 'PDF' | 'DOC') => {
+  const obtenerImagen = (id: string): ImagenCargada | undefined =>
+    carpetas.flatMap(recolectarImagenes).find((img) => img.id === id);
+
+  const registrarReporte = (
+    nombreImagen: string,
+    carpeta: string,
+    formato: 'PDF' | 'DOC',
+    imagenId: string
+  ) => {
     const nuevo: ReporteGenerado = {
       id: `reporte-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      imagenId,
       nombreImagen,
       carpeta,
       formato,
@@ -385,6 +401,7 @@ export const GaleriaProvider: React.FC<{ children: ReactNode }> = ({ children })
         eliminarImagenes,
         eliminarCarpeta,
         obtenerCarpeta,
+        obtenerImagen,
         registrarReporte,
         actualizarTemperaturaReflejada,
         actualizarImagen,

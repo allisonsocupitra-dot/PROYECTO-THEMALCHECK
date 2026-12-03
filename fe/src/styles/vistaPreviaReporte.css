@@ -1,0 +1,104 @@
+.reporte { display: flex; flex-direction: column; height: 100%; }
+
+.reporte-barra {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 24px; background: #fff; border-bottom: 1px solid #e5e5e5;
+}
+.reporte-btn {
+  background: none; border: 0; cursor: pointer; font-size: 14px; padding: 6px 8px;
+}
+.reporte-btn:hover:not(:disabled) { color: #f97316; }
+.reporte-btn:disabled { opacity: .5; cursor: wait; }
+.reporte-separador { width: 1px; height: 20px; background: #ddd; }
+
+.reporte-cuerpo {
+  display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px;
+  padding: 24px; background: #f4f6f8; flex: 1; overflow: auto; align-items: start;
+}
+
+/* Hoja del reporte (estilo DJI: tipografía con serifa) */
+.reporte-hoja {
+  background: #fff; padding: 32px 40px; box-shadow: 0 1px 4px rgba(0,0,0,.12);
+  font-family: 'Times New Roman', Times, serif; color: #333;
+}
+.reporte-cabecera {
+  display: flex; justify-content: space-between; align-items: center;
+  padding-bottom: 16px; margin-bottom: 12px; border-bottom: 1px solid #e5e5e5;
+}
+.reporte-logo { height: 72px; width: auto; }
+.reporte-titulo { font-size: 20px; font-weight: 400; margin: 0; text-align: right; word-break: break-word; }
+
+.reporte-termografia { display: flex; gap: 12px; }
+.reporte-imagen { position: relative; flex: 1; min-width: 0; }
+.reporte-imagen img { width: 100%; display: block; }
+
+/* Fecha bajo la imagen */
+.reporte-fecha {
+  margin: 14px 0 0; padding-bottom: 14px; font-size: 14px; color: #666;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+/* Punto de medición (SP#) */
+.reporte-punto {
+  position: absolute; transform: translate(-50%, -100%);
+  text-align: center; font-weight: 600; font-size: 13px;
+  color: #fff; text-shadow: 0 0 3px #000; white-space: nowrap;
+}
+.reporte-punto i {
+  display: block; width: 14px; height: 14px; margin: 2px auto 0;
+  border: 2px solid #fff; border-radius: 50%; box-sizing: border-box;
+}
+
+/* Región: rectángulo (R#) o círculo (C#) */
+.reporte-region {
+  position: absolute; box-sizing: border-box;
+  border: 2px solid #fff; box-shadow: 0 0 2px #000;
+}
+.reporte-region-circulo { border-radius: 50%; }
+.reporte-region-etiqueta {
+  position: absolute; left: 0; bottom: 100%; white-space: nowrap;
+  font-size: 12px; font-weight: 600; color: #fff; text-shadow: 0 0 3px #000;
+}
+
+/* Escala de temperatura */
+.reporte-escala { width: 64px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.reporte-escala-barra { flex: 1; width: 14px; border-radius: 2px; }
+.reporte-escala-max { color: #e53935; font-size: 12px; }
+.reporte-escala-min { color: #1e88e5; font-size: 12px; }
+
+/* Secciones y tablas: Measurements, Parameters, Image Info */
+.reporte-seccion { margin-top: 28px; }
+.reporte-seccion-titulo {
+  margin: 0 0 8px; padding-left: 8px; font-size: 16px; font-weight: 400;
+  color: #555; border-left: 4px solid #555; line-height: 1.2;
+}
+.reporte-tabla { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.reporte-tabla td {
+  border: 1px solid #ddd; background: #fafafa; color: #666;
+  text-align: center; padding: 7px 10px; font-size: 15px; word-break: break-word;
+}
+.reporte-tabla-etiqueta { color: #777; }
+.reporte-tabla-angosta { width: 14%; }
+.reporte-tabla-media { width: 24%; }
+.reporte-tabla-ancha { width: 23%; }
+
+/* Panel de configuración */
+.reporte-config {
+  background: #fff; padding: 20px; display: flex; flex-direction: column;
+  gap: 12px; height: fit-content; border-radius: 6px;
+  position: sticky; top: 0;
+}
+.reporte-config h3 { margin: 0 0 4px; font-size: 15px; }
+.reporte-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.reporte-textarea {
+  min-height: 110px; resize: none; padding: 8px;
+  border: 1px solid #ddd; border-radius: 4px; font: inherit;
+}
+.reporte-contador { align-self: flex-end; color: #888; }
+
+.fila-reporte { cursor: pointer; }
+.fila-reporte:hover { background: rgba(249, 115, 22, .08); }
+
+@media (max-width: 1000px) {
+  .reporte-cuerpo { grid-template-columns: 1fr; }
+}

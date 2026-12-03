@@ -13,6 +13,7 @@ import '../styles/styles.css';
 import '../styles/dashboard.css';
 import '../styles/visor.css';
 import { exportarInforme } from '../api/Informes'; // ajusta la ruta según dónde la tengas
+import type { PuntoPdf } from '../api/Informes';
 
 type Herramienta = 'ninguna' | 'punto' | 'rectangulo' | 'circulo';
 
@@ -368,6 +369,47 @@ const VisorPage: React.FC = () => {
     }, 500);
   };
 
+  // Mediciones en el formato que espera el informe (PuntoPdf): los puntos SP# llevan
+  // "valor" y las zonas R# / C# llevan valor_max, valor_min y valor_avg. Se numera por
+  // tipo, en el orden en que se agregaron, igual que en la pantalla.
+  const construirPuntosParaInforme = (anotacionesActuales: Anotacion[]): PuntoPdf[] => {
+    let nPunto = 0;
+    let nRect = 0;
+    let nCirc = 0;
+
+    return anotacionesActuales.map((a) => {
+      if (a.tipo === 'punto') {
+        nPunto += 1;
+        return { etiqueta: `SP${nPunto}`, tipo: 'punto' as const, valor: a.valorTemp ?? null };
+      }
+
+      let etiqueta: string;
+      if (a.tipo === 'rectangulo') {
+        nRect += 1;
+        etiqueta = `R${nRect}`;
+      } else {
+        nCirc += 1;
+        etiqueta = `C${nCirc}`;
+      }
+      return {
+        etiqueta,
+        tipo: 'region' as const,
+        valor_max: a.resumen?.max ?? null,
+        valor_min: a.resumen?.min ?? null,
+        valor_avg: a.resumen?.avg ?? null,
+      };
+    });
+  };
+
+  // El informe espera diccionarios de texto (Record<string, string>), así que se
+  // convierten los valores numéricos y se descartan los vacíos.
+  const aTextoPlano = (obj: object | null | undefined): Record<string, string> =>
+    Object.fromEntries(
+      Object.entries(obj ?? {})
+        .filter(([, v]) => v !== undefined && v !== null)
+        .map(([k, v]) => [k, String(v)])
+    );
+
   const handleExportarReporte = async (formato: 'PDF' | 'DOC') => {
     if (!imagenActiva) return;
     setMenuExportarAbierto(false);
@@ -380,6 +422,10 @@ const VisorPage: React.FC = () => {
           observaciones: notas.map((n) => `${n.clave}: ${n.valor}`).join('; ') || undefined,
           estado: 'TODO', // TODO: conectar con el campo real
           id_usuario: usuario?.id ? Number(usuario.id) : 0, // ajusta el campo según cómo guardes el id en AuthContext
+          // Campos que exige ExportarInformePayload y antes no se enviaban:
+          puntos: construirPuntosParaInforme(anotaciones),
+          parametros: aTextoPlano(imagenParaPanel?.parametros),
+          info_imagen: aTextoPlano(imagenActiva.infoImagen),
         });
 
         if ('showSaveFilePicker' in window) {
@@ -406,7 +452,7 @@ const VisorPage: React.FC = () => {
       }
     }
 
-    registrarReporte(imagenActiva.archivo.name, imagenActiva.carpeta, formato);
+    registrarReporte(imagenActiva.archivo.name, imagenActiva.carpeta, formato, imagenActiva.id);
     setAvisoPendiente(true);
     window.setTimeout(() => setAvisoPendiente(false), 3000);
   };

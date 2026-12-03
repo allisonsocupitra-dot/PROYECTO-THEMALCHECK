@@ -75,7 +75,8 @@
     letter-spacing: .3px;
 }
 
-.estado-completado{
+.estado-completado,
+.estado-generado{
     background-color: #e0f5e9;
     color: #1a7a43;
 }
@@ -111,4 +112,66 @@
 
 .panel-mis-reportes{
     padding: 24px clamp(24px, 4vw, 56px);
+}
+
+/* ---------- Desplegable de descarga del admin ---------- */
+
+.menu-descarga-admin {
+  position: relative;
+  display: inline-block;
+}
+
+.menu-descarga-admin .menu-descarga-opciones {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+/* Se usa !important porque hay estilos globales de "button" (texto blanco, sombra,
+   bordes redondeados) que dejaban el texto invisible sobre el fondo blanco */
+.menu-descarga-admin .menu-descarga-opciones button {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0 !important;
+  padding: 9px 12px !important;
+  background: transparent !important;
+  color: #1f2430 !important;
+  border: none !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu-descarga-admin .menu-descarga-opciones button i {
+  color: #1f2430 !important;
+  width: 16px;
+  text-align: center;
+}
+
+.menu-descarga-admin .menu-descarga-opciones button:hover {
+  background: rgba(0, 0, 0, 0.07) !important;
+  transform: none !important;
+}
+
+/* Evita que la tabla recorte el menú de la última fila */
+.panel-registros,
+.tabla-registros {
+  overflow: visible;
 }

@@ -24,7 +24,7 @@ Este directorio contiene la documentación funcional, no funcional, restriccione
 | ID | Título | Módulo | Prioridad | RF asociados | Estado actual | Archivo |
 | --- | --- | --- | --- | --- | --- | --- |
 | **HU-001** | Inicio de sesión seguro | Autenticación y Acceso | Alta | RF001 | Implementado | [HU-001](./HUs/HU-001_inicio_de_sesion_seguro.md) |
-| **HU-002** | Recuperación de contraseña | Autenticación y Acceso | Alta | RF002 | Implementado (con observación técnica) | [HU-002](./HUs/HU-002_recuperacion_de_contrasena.md) |
+| **HU-002** | Recuperación de contraseña | Autenticación y Acceso | Alta | RF002 | Pendiente | [HU-002](./HUs/HU-002_recuperacion_de_contrasena.md) |
 | **HU-003** | Cierre de sesión | Autenticación y Acceso | Alta | RF014 | Implementado | [HU-003](./HUs/HU-003_cierre_de_sesion.md) |
 | **HU-004** | Carga de imágenes y carpetas térmicas | Gestión de Imágenes | Alta | RF005, RF004 | Implementado | [HU-004](./HUs/HU-004_carga_de_imagenes_termicas.md) |
 | **HU-005** | Visualización de imágenes térmicas | Gestión de Imágenes | Alta | RF003 | Implementado | [HU-005](./HUs/HU-005_visualizacion_de_imagenes.md) |

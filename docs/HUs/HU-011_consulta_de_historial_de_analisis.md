@@ -1,4 +1,4 @@
-# HU-012 — Consulta de historial de análisis y reportes
+# HU-011 — Consulta de historial de análisis y reportes
 
 <!--
   ¿Qué? Historia de usuario que describe la consulta de imágenes analizadas e informes generados anteriormente.
@@ -12,11 +12,11 @@
 
 | Campo            | Valor                                         |
 | ---------------- | --------------------------------------------- |
-| **ID**           | HU-012                                        |
+| **ID**           | HU-011                                        |
 | **Título**       | Consulta de historial de análisis y reportes  |
 | **Módulo**       | Reportes                                      |
 | **Prioridad**    | Media                                         |
-| **Estado**       | Parcialmente implementado                     |
+| **Estado**       | Implementado                                  |
 | **RF asociados** | RF009, RF010                                  |
 
 ---

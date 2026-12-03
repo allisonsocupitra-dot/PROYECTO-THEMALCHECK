@@ -1,4 +1,4 @@
-# HU-009 — Detección de anomalías térmicas
+# HU-008 — Detección de anomalías térmicas
 
 <!--
   ¿Qué? Historia de usuario que describe la identificación de extremos térmicos y anomalías en imágenes.
@@ -12,11 +12,11 @@
 
 | Campo            | Valor                                         |
 | ---------------- | --------------------------------------------- |
-| **ID**           | HU-009                                        |
+| **ID**           | HU-008                                        |
 | **Título**       | Detección de anomalías térmicas               |
 | **Módulo**       | Análisis y Alertas                            |
 | **Prioridad**    | Alta                                          |
-| **Estado**       | Parcialmente implementado                     |
+| **Estado**       | Implementado                                  |
 | **RF asociados** | RF006, RF017                                  |
 
 ---

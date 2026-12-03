@@ -1,4 +1,4 @@
-# HU-010 — Generación de alertas térmicas
+# HU-09 — Generación de alertas térmicas
 
 <!--
   ¿Qué? Historia de usuario que describe la generación de alertas ante patrones térmicos peligrosos.
@@ -12,11 +12,11 @@
 
 | Campo            | Valor                            |
 | ---------------- | -------------------------------- |
-| **ID**           | HU-010                           |
+| **ID**           | HU-009                           |
 | **Título**       | Generación de alertas térmicas   |
 | **Módulo**       | Análisis y Alertas               |
 | **Prioridad**    | Alta                             |
-| **Estado**       | Pendiente (No implementado)      |
+| **Estado**       | Pendiente                        |
 | **RF asociados** | RF007                            |
 
 ---

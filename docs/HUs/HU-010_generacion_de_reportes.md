@@ -1,4 +1,4 @@
-# HU-011 — Generación de reportes PDF
+# HU-010 — Generación de reportes PDF
 
 <!--
   ¿Qué? Historia de usuario que describe la generación, almacenamiento y descarga de un reporte PDF formal desde el visor.
@@ -12,7 +12,7 @@
 
 | Campo            | Valor                              |
 | ---------------- | ---------------------------------- |
-| **ID**           | HU-011                             |
+| **ID**           | HU-010                             |
 | **Título**       | Generación de reportes PDF         |
 | **Módulo**       | Reportes                           |
 | **Prioridad**    | Alta                               |

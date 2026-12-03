@@ -16,7 +16,7 @@
 | **Título**       | Recuperación de contraseña                    |
 | **Módulo**       | Autenticación y Acceso                        |
 | **Prioridad**    | Alta                                          |
-| **Estado**       | Implementado (con observación técnica)        |
+| **Estado**       | Pendiente                                     |
 | **RF asociados** | RF002                                         |
 
 ---

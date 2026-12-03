@@ -1,4 +1,4 @@
-# HU-007 — Herramientas de interacción e inspección en el visor térmico
+# HU-013 — Herramientas de interacción e inspección en el visor térmico
 
 <!--
   ¿Qué? Historia de usuario que se enfoca en la correcta funcionalidad de las herramientas del visor de imágenes térmicas.
@@ -12,7 +12,7 @@
 
 | Campo            | Valor                                                        |
 | ---------------- | -------------------------------------------------------------|
-| **ID**           | HU-007                                                       |
+| **ID**           | HU-013                                                       |
 | **Título**       | Herramientas de interacción e inspección en el visor térmico |
 | **Módulo**       | Visor Térmico                                                |
 | **Prioridad**    | Alta                                                         |

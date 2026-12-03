@@ -1,4 +1,4 @@
-# HU-013 — Exportación de resultados
+# HU-012 — Exportación de resultados
 
 <!--
   ¿Qué? Historia de usuario que describe la exportación de resultados del visor en múltiples formatos descargables.
@@ -12,11 +12,11 @@
 
 | Campo            | Valor                              |
 | ---------------- | ---------------------------------- |
-| **ID**           | HU-013                             |
+| **ID**           | HU-012                             |
 | **Título**       | Exportación de resultados          |
 | **Módulo**       | Reportes                           |
 | **Prioridad**    | Media                              |
-| **Estado**       | Implementado (PDF, DOCX y PNG)     |
+| **Estado**       | Implementado                       |
 | **RF asociados** | RF011                              |
 
 ---

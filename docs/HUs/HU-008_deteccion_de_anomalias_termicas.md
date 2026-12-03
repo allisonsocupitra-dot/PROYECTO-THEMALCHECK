@@ -17,7 +17,7 @@
 | **Módulo**       | Análisis y Alertas                            |
 | **Prioridad**    | Alta                                          |
 | **Estado**       | Implementado                                  |
-| **RF asociados** | RF006, RF017                                  |
+| **RF asociados** | RF006                                         |
 
 ---
 

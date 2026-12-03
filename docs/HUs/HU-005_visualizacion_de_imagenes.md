@@ -17,7 +17,7 @@
 | **Módulo**       | Gestión de Imágenes                |
 | **Prioridad**    | Alta                               |
 | **Estado**       | Implementado                       |
-| **RF asociados** | RF003, RF014                       |
+| **RF asociados** | RF003                              |
 
 ---
 

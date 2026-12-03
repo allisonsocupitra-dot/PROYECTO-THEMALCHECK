@@ -17,7 +17,7 @@
 | **Módulo**       | Visor Térmico                                                |
 | **Prioridad**    | Alta                                                         |
 | **Estado**       | Implementado                                                 |
-| **RF asociados** | RF013                                                        |
+| **RF asociados** | RF003, RF012                                                 |
 
 ---
 

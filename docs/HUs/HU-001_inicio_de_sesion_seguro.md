@@ -17,7 +17,7 @@
 | **Módulo**       | Autenticación y Acceso             |
 | **Prioridad**    | Alta                               |
 | **Estado**       | Implementado                       |
-| **RF asociados** | RF001, RF014                       |
+| **RF asociados** | RF001                              |
 
 ---
 

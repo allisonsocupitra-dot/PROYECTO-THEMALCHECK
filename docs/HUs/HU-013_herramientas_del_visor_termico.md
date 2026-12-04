@@ -38,7 +38,7 @@ lectura puntual de temperatura y restablecimiento de vista en el visor térmico,
 
 - **Dado que** visualizo una imagen térmica cargada en el visor,
 - **cuando** utilizo los botones de zoom o la rueda del ratón,
-- **entonces** la imagen se amplía o reduce en un rango del 50 % al 400 % 
+- **entonces** la imagen se amplía o reduce en un rango del 100 % al 800 % 
 manteniendo la nitidez y centrándose en el punto de interés.
 
 ### CA-007.2 — Desplazamiento (Pan): 

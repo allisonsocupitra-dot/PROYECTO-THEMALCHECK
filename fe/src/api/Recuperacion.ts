@@ -13,11 +13,11 @@ export async function solicitarRecuperacion(correo_usuario: string) {
   return res.json();
 }
 
-export async function restablecerContrasena(correo_usuario: string, nueva_contrasena: string) {
+export async function restablecerContrasena(token: string, nueva_contrasena: string) {
   const res = await fetch(`${API_URL}/restablecer`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ correo_usuario, nueva_contrasena }),
+    body: JSON.stringify({ token, nueva_contrasena }),
   });
   if (!res.ok) {
     const data = await res.json();

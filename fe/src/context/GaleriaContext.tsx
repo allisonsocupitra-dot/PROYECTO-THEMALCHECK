@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Carpeta, ImagenCargada } from '../types/galeria';
 import { normalizarRangoTermico } from '../utils/temperaturas';
@@ -10,6 +10,7 @@ import {
   insertarEnArbol,
   revocarUrlsRecursivo,
 } from '../utils/arbolCarpetas';
+import { esImagenPermitida, excedeTamano } from '../utils/archivosImagen';
 import { useAuth } from './AuthContext';
 import {
   subirImagenTermografica,
@@ -53,6 +54,13 @@ interface GaleriaContextType {
 }
 
 const GaleriaContext = createContext<GaleriaContextType | undefined>(undefined);
+
+// Cuántas imágenes se analizan en el backend al mismo tiempo. Subirlas todas a la vez
+// satura el servidor (cada análisis térmico es costoso) y congela la interfaz.
+const MAX_SUBIDAS_SIMULTANEAS = 3;
+
+// Cada cuántos ms se aplican en pantalla los resultados que van llegando del backend.
+const INTERVALO_VOLCADO_MS = 300;
 
 const generarTemperaturasProvisionales = () => {
   const temperaturaMinOriginal = 12.2;
@@ -105,6 +113,39 @@ const recolectarImagenes = (c: Carpeta): ImagenCargada[] => [
   ...c.subcarpetas.flatMap(recolectarImagenes),
 ];
 
+// Aplica cambios a varias imágenes de una sola pasada. Conserva la referencia de las
+// carpetas que no cambian, para que React no vuelva a dibujar lo que no hace falta.
+const aplicarCambiosEnArbol = (
+  lista: Carpeta[],
+  cambios: Map<string, Partial<ImagenCargada>>
+): Carpeta[] => {
+  let huboCambio = false;
+
+  const nueva = lista.map((c) => {
+    let imagenes = c.imagenes;
+    if (c.imagenes.some((img) => cambios.has(img.id))) {
+      imagenes = c.imagenes.map((img) => {
+        const cambio = cambios.get(img.id);
+        return cambio ? { ...img, ...cambio } : img;
+      });
+    }
+
+    const subcarpetas = aplicarCambiosEnArbol(c.subcarpetas, cambios);
+
+    if (imagenes === c.imagenes && subcarpetas === c.subcarpetas) return c;
+    huboCambio = true;
+    return { ...c, imagenes, subcarpetas };
+  });
+
+  return huboCambio ? nueva : lista;
+};
+
+const actualizarUnaImagenEnArbol = (
+  lista: Carpeta[],
+  imagenId: string,
+  cambios: Partial<ImagenCargada>
+): Carpeta[] => aplicarCambiosEnArbol(lista, new Map([[imagenId, cambios]]));
+
 // Reconstruye el árbol de carpetas a partir de lo guardado en la BD
 const reconstruirArbol = (restauradas: ImagenRestaurada[]): Carpeta[] => {
   const raiz: Carpeta[] = [{ ...CARPETA_INICIAL, imagenes: [], subcarpetas: [] }];
@@ -152,9 +193,22 @@ export const GaleriaProvider: React.FC<{ children: ReactNode }> = ({ children })
   const [imagenSeleccionadaId, setImagenSeleccionadaId] = useState<string | null>(null);
   const [reportes, setReportes] = useState<ReporteGenerado[]>([]);
 
+  // Cola de subidas: solo MAX_SUBIDAS_SIMULTANEAS análisis a la vez
+  const colaSubidas = useRef<Array<() => Promise<void>>>([]);
+  const subidasActivas = useRef(0);
+  // Resultados que llegan del backend, acumulados para aplicarlos en lote
+  const cambiosPendientes = useRef<Map<string, Partial<ImagenCargada>>>(new Map());
+  const temporizadorVolcado = useRef<number | null>(null);
+  // Imágenes borradas por el usuario mientras esperaban en la cola (no se deben subir)
+  const imagenesEliminadas = useRef<Set<string>>(new Set());
+
   // Al cambiar de usuario limpia el estado y RESTAURA la galería desde el backend
   useEffect(() => {
     let cancelado = false;
+
+    colaSubidas.current = [];
+    cambiosPendientes.current = new Map();
+    imagenesEliminadas.current = new Set();
 
     setCarpetas([CARPETA_INICIAL]);
     setCarpetaActivaId('general');
@@ -177,55 +231,87 @@ export const GaleriaProvider: React.FC<{ children: ReactNode }> = ({ children })
     };
   }, [usuario?.id]);
 
-  const actualizarImagenEnArbol = (
-    lista: Carpeta[],
-    imagenId: string,
-    cambios: Partial<ImagenCargada>
-  ): Carpeta[] =>
-    lista.map((c) => ({
-      ...c,
-      imagenes: c.imagenes.map((img) => (img.id === imagenId ? { ...img, ...cambios } : img)),
-      subcarpetas: actualizarImagenEnArbol(c.subcarpetas, imagenId, cambios),
-    }));
+  // Al desmontar, se cancela el temporizador pendiente
+  useEffect(
+    () => () => {
+      if (temporizadorVolcado.current !== null) window.clearTimeout(temporizadorVolcado.current);
+    },
+    []
+  );
 
   const actualizarImagen = (imagenId: string, cambios: Partial<ImagenCargada>) => {
-    setCarpetas((prev) => actualizarImagenEnArbol(prev, imagenId, cambios));
+    setCarpetas((prev) => actualizarUnaImagenEnArbol(prev, imagenId, cambios));
+  };
+
+  // Aplica en una sola actualización de estado todos los resultados acumulados
+  const programarVolcado = () => {
+    if (temporizadorVolcado.current !== null) return;
+
+    temporizadorVolcado.current = window.setTimeout(() => {
+      temporizadorVolcado.current = null;
+      const lote = cambiosPendientes.current;
+      cambiosPendientes.current = new Map();
+      if (lote.size > 0) setCarpetas((prev) => aplicarCambiosEnArbol(prev, lote));
+    }, INTERVALO_VOLCADO_MS);
+  };
+
+  const encolarCambio = (imagenId: string, cambios: Partial<ImagenCargada>) => {
+    cambiosPendientes.current.set(imagenId, { ...cambiosPendientes.current.get(imagenId), ...cambios });
+    programarVolcado();
+  };
+
+  // Saca tareas de la cola mientras haya cupo
+  const procesarCola = () => {
+    while (subidasActivas.current < MAX_SUBIDAS_SIMULTANEAS && colaSubidas.current.length > 0) {
+      const tarea = colaSubidas.current.shift();
+      if (!tarea) break;
+      subidasActivas.current += 1;
+      tarea().finally(() => {
+        subidasActivas.current -= 1;
+        procesarCola();
+      });
+    }
   };
 
   // Recibe la ruta de carpeta y la manda al backend junto con el usuario
   const subirImagenesAlBackend = (imagenes: ImagenCargada[], carpetaRuta: string) => {
+    const idUsuario = usuario?.id;
+
     imagenes.forEach((imagen) => {
-      subirImagenTermografica(imagen.archivo, usuario?.id, carpetaRuta)
-        .then((analizada) => {
-          setCarpetas((prev) =>
-            actualizarImagenEnArbol(prev, imagen.id, {
-              idBackend: analizada.idBackend,
-              subiendo: false,
-              errorSubida: undefined,
-              temperaturaMin: analizada.temperaturaMin ?? imagen.temperaturaMin,
-              temperaturaMax: analizada.temperaturaMax ?? imagen.temperaturaMax,
-              parametros: analizada.parametros,
-              infoImagen: analizada.infoImagen,
-              puntos: analizada.puntos,
-              observaciones: analizada.observaciones,
-            })
-          );
-        })
-        .catch((err: ErrorImagen) => {
-          setCarpetas((prev) =>
-            actualizarImagenEnArbol(prev, imagen.id, {
-              idBackend: null,
-              subiendo: false,
-              errorSubida: err?.mensaje ?? 'No se pudo subir la imagen',
-            })
-          );
-        });
+      colaSubidas.current.push(async () => {
+        // Si el usuario la borró mientras esperaba turno, no se sube
+        if (imagenesEliminadas.current.has(imagen.id)) return;
+
+        try {
+          const analizada = await subirImagenTermografica(imagen.archivo, idUsuario, carpetaRuta);
+          encolarCambio(imagen.id, {
+            idBackend: analizada.idBackend,
+            subiendo: false,
+            errorSubida: undefined,
+            temperaturaMin: analizada.temperaturaMin ?? imagen.temperaturaMin,
+            temperaturaMax: analizada.temperaturaMax ?? imagen.temperaturaMax,
+            parametros: analizada.parametros,
+            infoImagen: analizada.infoImagen,
+            puntos: analizada.puntos,
+            observaciones: analizada.observaciones,
+          });
+        } catch (e) {
+          const err = e as ErrorImagen;
+          encolarCambio(imagen.id, {
+            idBackend: null,
+            subiendo: false,
+            errorSubida: err?.mensaje ?? 'No se pudo subir la imagen',
+          });
+        }
+      });
     });
+
+    procesarCola();
   };
 
   const actualizarTemperaturaReflejada = (imagen: ImagenCargada, valor: number) => {
     setCarpetas((prev) =>
-      actualizarImagenEnArbol(prev, imagen.id, {
+      actualizarUnaImagenEnArbol(prev, imagen.id, {
         parametros: { ...imagen.parametros, temperaturaReflejada: String(valor) },
       })
     );
@@ -235,7 +321,7 @@ export const GaleriaProvider: React.FC<{ children: ReactNode }> = ({ children })
     actualizarTemperaturaReflejadaEnBackend(imagen.idBackend, valor)
       .then((analizada) => {
         setCarpetas((prev) =>
-          actualizarImagenEnArbol(prev, imagen.id, {
+          actualizarUnaImagenEnArbol(prev, imagen.id, {
             temperaturaMin: analizada.temperaturaMin ?? imagen.temperaturaMin,
             temperaturaMax: analizada.temperaturaMax ?? imagen.temperaturaMax,
             parametros: analizada.parametros,
@@ -274,7 +360,11 @@ export const GaleriaProvider: React.FC<{ children: ReactNode }> = ({ children })
     });
 
   const agregarImagenes = (carpetaId: string, archivos: File[]) => {
-    const nuevasImagenes = crearImagenesDesdeArchivos(archivos);
+    // Solo JPG, PNG o TIFF de menos de 50 MB
+    const validos = archivos.filter((a) => esImagenPermitida(a) && !excedeTamano(a));
+    if (validos.length === 0) return;
+
+    const nuevasImagenes = crearImagenesDesdeArchivos(validos);
     setCarpetas((prev) => insertarEnArbolPorId(prev, carpetaId, nuevasImagenes));
     // Se guarda en qué carpeta quedó
     const carpetaRuta = (rutaDeCarpeta(carpetas, carpetaId) ?? ['General']).join('/');
@@ -282,7 +372,8 @@ export const GaleriaProvider: React.FC<{ children: ReactNode }> = ({ children })
   };
 
   const cargarCarpetaDesdeArchivos = (archivos: File[], nombrePorDefecto: string): string => {
-    const validos = archivos.filter((a) => a.type.startsWith('image/'));
+    // Solo JPG, PNG o TIFF de menos de 50 MB
+    const validos = archivos.filter((a) => esImagenPermitida(a) && !excedeTamano(a));
     if (validos.length === 0) return carpetaActivaId;
 
     const grupos = new Map<string, File[]>();
@@ -320,6 +411,7 @@ export const GaleriaProvider: React.FC<{ children: ReactNode }> = ({ children })
 
   const eliminarImagenes = (carpetaId: string, imagenIds: string[]) => {
     const idsAEliminar = new Set(imagenIds);
+    idsAEliminar.forEach((id) => imagenesEliminadas.current.add(id));
 
     // Borrar también en el servidor
     const carpeta = buscarCarpetaPorId(carpetas, carpetaId);
@@ -340,7 +432,9 @@ export const GaleriaProvider: React.FC<{ children: ReactNode }> = ({ children })
     // Borrar en el servidor todas las imágenes de la carpeta y sus subcarpetas
     const carpeta = buscarCarpetaPorId(carpetas, carpetaId);
     if (carpeta) {
-      recolectarImagenes(carpeta)
+      const imagenesCarpeta = recolectarImagenes(carpeta);
+      imagenesCarpeta.forEach((img) => imagenesEliminadas.current.add(img.id));
+      imagenesCarpeta
         .filter((img) => img.idBackend)
         .forEach((img) => {
           eliminarImagenTermografica(img.idBackend as number).catch(() => {});

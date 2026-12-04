@@ -8,12 +8,12 @@ import '../styles/styles.css';
 import '../styles/login.css';
 
 // Esta página se abre desde el enlace que llega al correo:
-// {URL_FRONTEND}/restablecer?correo=XXXX
+// {FRONTEND_URL}/restablecer-contrasena?token=XXXX
 const RestablecerPage: React.FC = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [parametros] = useSearchParams();
-  const correo = parametros.get('correo') ?? '';
+  const token = parametros.get('token') ?? '';
 
   const [nuevaContrasena, setNuevaContrasena] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
@@ -25,7 +25,7 @@ const RestablecerPage: React.FC = () => {
     e.preventDefault();
     setError('');
 
-    if (!correo) {
+    if (!token) {
       setError(t('recuperar.tokenInvalido'));
       return;
     }
@@ -37,10 +37,10 @@ const RestablecerPage: React.FC = () => {
 
     setCargando(true);
     try {
-      await restablecerContrasena(correo, nuevaContrasena);
+      await restablecerContrasena(token, nuevaContrasena);
       setMostrarConfirmacion(true);
     } catch (err: any) {
-      // El backend filtra si el correo existe en la BD y devuelve el mensaje aquí
+      // El backend responde si el enlace es inválido o ya expiró
       setError(err.message || t('recuperar.tokenInvalido'));
     } finally {
       setCargando(false);
@@ -59,7 +59,7 @@ const RestablecerPage: React.FC = () => {
 
       <div className="login">
         <div className="login-container titleThemalCheck slide-up">
-          {!correo && <p className="mensaje-error">{t('recuperar.tokenInvalido')}</p>}
+          {!token && <p className="mensaje-error">{t('recuperar.tokenInvalido')}</p>}
 
           <form onSubmit={handleSubmit}>
             <h2>{t('recuperar.restablecerTitulo')}</h2>
@@ -88,7 +88,7 @@ const RestablecerPage: React.FC = () => {
               />
             </div>
 
-            <button type="submit" disabled={cargando || !correo}>
+            <button type="submit" disabled={cargando || !token}>
               {cargando ? <span className="loader"></span> : t('recuperar.restablecerBoton')}
             </button>
           </form>
@@ -99,7 +99,7 @@ const RestablecerPage: React.FC = () => {
         abierto={mostrarConfirmacion}
         titulo={t('recuperar.exitoTitulo')}
         mensaje={t('recuperar.exitoMensaje')}
-        onContinuar={() => navigate('/auth')}
+        onContinuar={() => navigate('/login', { replace: true })}
       />
 
       <footer className="footer">{t('footer.texto')}</footer>

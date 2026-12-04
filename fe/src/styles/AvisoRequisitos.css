@@ -1,0 +1,12 @@
+.aviso-requisitos {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 9999;
+  padding: 8px 16px;
+  background: #b3261e;
+  color: #fff;
+  text-align: center;
+  font-size: 14px;
+}

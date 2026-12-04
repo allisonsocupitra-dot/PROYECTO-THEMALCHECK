@@ -6,8 +6,10 @@ import { useGaleria } from '../context/GaleriaContext';
 import NavLateral from '../components/NavLateral';
 import ImageUploader from '../components/ImageUploader';
 import ArbolCarpetas from '../components/ArbolCarpetas';
+import MiniaturaImagen from '../components/MiniaturaImagen';
 import { TablaParametros, TablaInfoImagen } from '../components/TablasPropiedades';
 import { buscarAncestros, buscarCarpetaPorId, buscarRutaCarpeta } from '../utils/arbolCarpetas';
+import { ACCEPT_IMAGENES, separarArchivos } from '../utils/archivosImagen';
 import '../styles/styles.css';
 import '../styles/dashboard.css';
 
@@ -36,6 +38,7 @@ const DashboardPage: React.FC = () => {
   const inputCarpetaRef = useRef<HTMLInputElement>(null);
   const [seleccionadas, setSeleccionadas] = useState<Set<string>>(new Set());
   const [expandidas, setExpandidas] = useState<Set<string>>(new Set());
+  const [avisoFormato, setAvisoFormato] = useState('');
 
   const carpetaActiva = useMemo(
     () => buscarCarpetaPorId(carpetas, carpetaActivaId) ?? carpetas[0],
@@ -115,18 +118,41 @@ const DashboardPage: React.FC = () => {
     eliminarCarpeta(id);
   };
 
+  const listarNombres = (archivos: File[]) => {
+    const nombres = archivos.slice(0, 3).map((a) => a.name);
+    const resto = archivos.length > 3 ? ` (+${archivos.length - 3})` : '';
+    return `${nombres.join(', ')}${resto}`;
+  };
+
+  // Muestra qué archivos se descartaron: por formato (no JPG/PNG/TIFF) o por superar los 50 MB
+  const avisarDescartados = (rechazados: File[], excedidos: File[]) => {
+    const partes: string[] = [];
+    if (rechazados.length > 0) partes.push(`${t('uploader.omitidos')} ${listarNombres(rechazados)}`);
+    if (excedidos.length > 0) partes.push(`${t('uploader.excedeTamano')} ${listarNombres(excedidos)}`);
+    setAvisoFormato(partes.join(' '));
+  };
+
   // Abre el selector de carpetas del computador. Si dentro trae subcarpetas
   // con imágenes, se reconstruye ese mismo árbol en "Mis carpetas".
+  // Solo se cargan los archivos JPG, PNG y TIFF; el resto se descarta.
   const handleCargarCarpeta = (e: React.ChangeEvent<HTMLInputElement>) => {
     const archivos = e.target.files;
     if (!archivos || archivos.length === 0) return;
 
-    cargarCarpetaDesdeArchivos(Array.from(archivos), t('carpetas.nombrePorDefecto'));
+    const { validos, rechazados, excedidos } = separarArchivos(Array.from(archivos));
+
+    if (rechazados.length > 0 || excedidos.length > 0) avisarDescartados(rechazados, excedidos);
+    else setAvisoFormato('');
+
+    if (validos.length > 0) {
+      cargarCarpetaDesdeArchivos(validos, t('carpetas.nombrePorDefecto'));
+    }
 
     if (inputCarpetaRef.current) inputCarpetaRef.current.value = '';
   };
 
   const handleArchivos = (archivos: File[]) => {
+    setAvisoFormato('');
     agregarImagenes(carpetaActiva.id, archivos);
   };
 
@@ -179,7 +205,7 @@ const DashboardPage: React.FC = () => {
               <input
                 ref={inputCarpetaRef}
                 type="file"
-                accept="image/*"
+                accept={ACCEPT_IMAGENES}
                 multiple
                 hidden
                 onChange={handleCargarCarpeta}
@@ -187,8 +213,31 @@ const DashboardPage: React.FC = () => {
               />
 
               <div className="carga-lateral">
-                <ImageUploader onArchivosSeleccionados={handleArchivos} />
+                <ImageUploader
+                  onArchivosSeleccionados={handleArchivos}
+                  onArchivosDescartados={avisarDescartados}
+                />
               </div>
+
+              {avisoFormato && (
+                <p
+                  role="alert"
+                  onClick={() => setAvisoFormato('')}
+                  title="OK"
+                  style={{
+                    color: '#b42318',
+                    background: '#fef3f2',
+                    border: '1px solid #fecdca',
+                    borderRadius: 8,
+                    padding: '8px 10px',
+                    fontSize: 13,
+                    cursor: 'pointer',
+                    margin: '8px 0',
+                  }}
+                >
+                  <i className="fa-solid fa-triangle-exclamation"></i> {avisoFormato}
+                </p>
+              )}
 
               <h5 className="visor-panel-subtitulo titulo-mis-carpetas">{t('carpetas.miscarpetas')}</h5>
 
@@ -273,7 +322,7 @@ const DashboardPage: React.FC = () => {
                         onClick={() => handleSeleccionarImagen(img.id)}
                         onDoubleClick={() => handleAbrirImagen(img.id)}
                       >
-                        <img src={img.urlPrevia} alt={img.archivo.name} />
+                        <MiniaturaImagen id={img.id} archivo={img.archivo} urlOriginal={img.urlPrevia} alt={img.archivo.name} />
                         <p className="nombre-imagen">{img.archivo.name}</p>
                       </button>
                     </div>

@@ -32,5 +32,10 @@
     "tailwindcss": "4.3.3",
     "typescript": "6.0.2",
     "vite": "^8.2.1"
-  }
+  },
+  "browserslist": [
+    "last 2 Chrome versions",
+    "last 2 Edge versions",
+    "last 2 Firefox versions"
+  ]
 }

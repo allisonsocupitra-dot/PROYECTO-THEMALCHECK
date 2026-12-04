@@ -8,6 +8,8 @@ interface ResultadoAuth {
   ok: boolean;
   codigo?: CodigoErrorAuth;
   rolReal?: Rol;
+  intentosRestantes?: number; // cuando la contraseña es incorrecta
+  segundosRestantes?: number; // cuando la cuenta está bloqueada
 }
 
 interface AuthContextType {
@@ -52,7 +54,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return { ok: true };
     } catch (err) {
       const error = err as ErrorAuth;
-      return { ok: false, codigo: error.codigo ?? 'error', rolReal: error.rolReal };
+      return {
+        ok: false,
+        codigo: error.codigo ?? 'error',
+        rolReal: error.rolReal,
+        intentosRestantes: error.intentosRestantes,
+        segundosRestantes: error.segundosRestantes,
+      };
     }
   };
 

@@ -3,7 +3,7 @@ import uuid
 from pathlib import Path
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy.orm import Session
 
 from api.deps import get_db  # ajusta el import según tu estructura real
@@ -18,6 +18,50 @@ router = APIRouter()
 CARPETA_SUBIDAS = Path("uploads/termograficas")
 CARPETA_SUBIDAS.mkdir(parents=True, exist_ok=True)
 
+# Formatos permitidos
+EXTENSIONES_PERMITIDAS = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
+
+# Primeros bytes (firma) reales de cada formato: así un archivo renombrado
+# (por ejemplo un .exe o .bmp llamado foto.jpg) no pasa la validación.
+FIRMAS_IMAGEN = (
+    b"\xff\xd8\xff",              # JPEG
+    b"\x89PNG\r\n\x1a\n",         # PNG
+    b"II*\x00",                   # TIFF little-endian
+    b"MM\x00*",                   # TIFF big-endian
+    b"II+\x00",                   # BigTIFF little-endian
+    b"MM\x00+",                   # BigTIFF big-endian
+)
+
+MENSAJE_FORMATO = "Formato no permitido. Solo se aceptan imágenes JPG, PNG o TIFF."
+
+# Tamaño máximo por archivo: 50 MB
+TAMANO_MAXIMO_BYTES = 50 * 1024 * 1024
+MENSAJE_TAMANO = "El archivo excede el tamaño máximo permitido (50 MB)"
+
+
+def validar_archivo_imagen(archivo: UploadFile) -> str:
+    """Valida extensión, tamaño y contenido real. Devuelve la extensión en minúsculas."""
+    extension = Path(archivo.filename or "").suffix.lower()
+    if extension not in EXTENSIONES_PERMITIDAS:
+        raise HTTPException(status_code=400, detail=MENSAJE_FORMATO)
+
+    # Tamaño: se mide posicionándose al final del archivo y volviendo al inicio
+    archivo.file.seek(0, 2)
+    tamano = archivo.file.tell()
+    archivo.file.seek(0)
+    if tamano >= TAMANO_MAXIMO_BYTES:
+        raise HTTPException(status_code=413, detail=MENSAJE_TAMANO)
+
+    cabecera = archivo.file.read(8)
+    archivo.file.seek(0)
+    if not cabecera.startswith(FIRMAS_IMAGEN):
+        raise HTTPException(
+            status_code=400,
+            detail="El archivo no es una imagen JPG, PNG o TIFF válida.",
+        )
+
+    return extension
+
 
 @router.post("/upload", response_model=ImagenTermograficaOut)
 def subir_imagen(
@@ -26,7 +70,8 @@ def subir_imagen(
     carpeta: Optional[str] = Form(None),
     db: Session = Depends(get_db),
 ):
-    extension = Path(archivo.filename).suffix
+    extension = validar_archivo_imagen(archivo)
+
     nombre_unico = f"{uuid.uuid4().hex}{extension}"
     ruta_destino = CARPETA_SUBIDAS / nombre_unico
 

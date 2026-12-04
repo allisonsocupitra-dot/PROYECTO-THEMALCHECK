@@ -19,6 +19,15 @@ export const traducciones: Record<string, Entrada> = {
   'login.sinCuenta': { es: '¿No tienes una cuenta?', en: "Don't have an account?" },
   'login.registrate': { es: 'Regístrate', en: 'Sign up' },
   'login.errorCredenciales': { es: 'Correo o contraseña incorrectos', en: 'Incorrect email or password' },
+  'login.errorNoRegistrado': {
+    es: 'Este correo no está registrado. ¿Quieres crear una cuenta?',
+    en: 'This email is not registered. Would you like to create an account?',
+  },
+  'login.errorBloqueado': {
+    es: 'Cuenta bloqueada por demasiados intentos fallidos. Inténtalo de nuevo en',
+    en: 'Account locked due to too many failed attempts. Try again in',
+  },
+  'login.intentosRestantes': { es: 'Intentos restantes:', en: 'Attempts remaining:' },
   'login.errorRol': { es: 'Esta cuenta está registrada como', en: 'This account is registered as' },
   'login.olvideContrasena': { es: '¿Olvidaste tu contraseña?', en: 'Forgot your password?' },
 
@@ -134,6 +143,14 @@ export const traducciones: Record<string, Entrada> = {
   'uploader.click': {
     es: 'o haz clic para seleccionar archivos (JPG, PNG, TIFF)',
     en: 'or click to select files (JPG, PNG, TIFF)',
+  },
+  'uploader.omitidos': {
+    es: 'Archivos omitidos (solo se permiten JPG, PNG y TIFF):',
+    en: 'Skipped files (only JPG, PNG and TIFF are allowed):',
+  },
+  'uploader.excedeTamano': {
+    es: 'El archivo excede el tamaño máximo permitido (50 MB):',
+    en: 'The file exceeds the maximum allowed size (50 MB):',
   },
 
   // Visor

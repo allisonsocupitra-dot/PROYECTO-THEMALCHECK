@@ -1,11 +1,20 @@
 import type { Rol, Usuario } from '../types/auth';
 import { API_BASE_URL } from './Config';
 
-export type CodigoErrorAuth = 'credenciales' | 'rol' | 'clave' | 'correoExistente' | 'error';
+export type CodigoErrorAuth =
+  | 'credenciales'
+  | 'noRegistrado'
+  | 'bloqueado'
+  | 'rol'
+  | 'clave'
+  | 'correoExistente'
+  | 'error';
 
 export interface ErrorAuth {
   codigo: CodigoErrorAuth;
   rolReal?: Rol; // solo viene lleno cuando codigo === 'rol'
+  intentosRestantes?: number; // solo cuando codigo === 'credenciales'
+  segundosRestantes?: number; // solo cuando codigo === 'bloqueado'
   mensaje?: string;
 }
 
@@ -20,6 +29,11 @@ function normalizarRol(nombreRol: string): Rol {
 
 // POST /api/v1/auth/login — el backend valida correo + contraseña + rol ('tecnico' | 'admin')
 // y devuelve los datos del usuario (sin token).
+// Si el correo no existe, responde 404 con { detail: "USUARIO_NO_REGISTRADO" }
+// Si el correo existe pero la contraseña no coincide, responde 401 con
+// { detail: { codigo: "CREDENCIALES_INVALIDAS", intentos_restantes: n } }
+// Tras varios intentos fallidos la cuenta se bloquea y responde 423 con
+// { detail: { codigo: "CUENTA_BLOQUEADA", segundos_restantes: n } }
 // Si el rol no coincide con el real de la cuenta, responde 403 con
 // { detail: "Esta cuenta está registrada como Tecnico|Administrador." }
 // Si la cuenta es admin y la clave de administración falta o es incorrecta,
@@ -43,8 +57,26 @@ export const iniciarSesion = async (
 
   if (!respuesta.ok) {
     const cuerpo = await respuesta.json().catch(() => null);
+    const detalleCrudo = cuerpo?.detail;
+
+    // La cuenta está bloqueada por demasiados intentos fallidos
+    if (respuesta.status === 423) {
+      const error: ErrorAuth = {
+        codigo: 'bloqueado',
+        segundosRestantes: Number(detalleCrudo?.segundos_restantes) || undefined,
+        mensaje: 'CUENTA_BLOQUEADA',
+      };
+      throw error;
+    }
+
+    // El correo no está registrado en el sistema
+    if (respuesta.status === 404 && detalleCrudo === 'USUARIO_NO_REGISTRADO') {
+      const error: ErrorAuth = { codigo: 'noRegistrado', mensaje: detalleCrudo };
+      throw error;
+    }
+
     if (respuesta.status === 403) {
-      const detalle = String(cuerpo?.detail ?? '');
+      const detalle = String(detalleCrudo ?? '');
 
       // La clave de administración se comprueba ANTES que el rol (ambos errores son 403)
       if (detalle === 'CLAVE_ADMIN_INVALIDA') {
@@ -59,7 +91,14 @@ export const iniciarSesion = async (
       };
       throw error;
     }
-    const error: ErrorAuth = { codigo: 'credenciales', mensaje: cuerpo?.detail };
+
+    // Contraseña incorrecta (401): el backend indica cuántos intentos quedan
+    const error: ErrorAuth = {
+      codigo: 'credenciales',
+      intentosRestantes:
+        typeof detalleCrudo?.intentos_restantes === 'number' ? detalleCrudo.intentos_restantes : undefined,
+      mensaje: typeof detalleCrudo === 'string' ? detalleCrudo : detalleCrudo?.codigo,
+    };
     throw error;
   }
 

@@ -47,7 +47,7 @@ const RecuperarPage: React.FC = () => {
               <i className="fa-solid fa-envelope-circle-check recuperar-icono"></i>
               <h2>{t('recuperar.enviadoTitulo')}</h2>
               <p className="texto-suave texto-centrado">{t('recuperar.enviadoMensaje')}</p>
-              <Link to="/auth" className="enlace-volver-login">
+              <Link to="/login" className="enlace-volver-login">
                 {t('recuperar.volverLogin')}
               </Link>
             </div>
@@ -76,7 +76,7 @@ const RecuperarPage: React.FC = () => {
 
               <div className="enlace-registro">
                 <p>
-                  <Link to="/auth">{t('recuperar.volverLogin')}</Link>
+                  <Link to="/login">{t('recuperar.volverLogin')}</Link>
                 </p>
               </div>
             </form>

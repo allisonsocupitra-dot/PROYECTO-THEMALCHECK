@@ -1,5 +1,6 @@
 import type { ParametrosTermicos, InfoImagen, PuntoMedicionGuardado } from '../types/galeria';
 import { API_BASE_URL } from './Config';
+import { esImagenPermitida, excedeTamano, TAMANO_MAXIMO_MB } from '../utils/archivosImagen';
 
 export interface ErrorImagen {
   mensaje?: string;
@@ -119,11 +120,27 @@ export const mapearImagenCruda = (datos: ImagenTermograficaOutCruda): ImagenAnal
 // POST /imagenes/upload — sube el archivo físico y devuelve el análisis inicial
 // (propiedades extraídas automáticamente por el backend).
 // CAMBIADO: ahora envía también el usuario dueño y la carpeta del visor.
+// NUEVO: rechaza antes de enviar cualquier archivo que no sea JPG, PNG o TIFF
+// (el backend vuelve a validarlo y responde 400 si no cumple).
 export const subirImagenTermografica = async (
   archivo: File,
   idUsuario?: number | string,
   carpeta?: string
 ): Promise<ImagenAnalizada> => {
+  if (!esImagenPermitida(archivo)) {
+    const error: ErrorImagen = {
+      mensaje: 'Formato no permitido. Solo se aceptan imágenes JPG, PNG o TIFF.',
+    };
+    throw error;
+  }
+
+  if (excedeTamano(archivo)) {
+    const error: ErrorImagen = {
+      mensaje: `El archivo excede el tamaño máximo permitido (${TAMANO_MAXIMO_MB} MB)`,
+    };
+    throw error;
+  }
+
   const formData = new FormData();
   formData.append('archivo', archivo);
   if (idUsuario !== undefined && idUsuario !== null) formData.append('id_usuario', String(idUsuario));

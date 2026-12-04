@@ -3,8 +3,9 @@ from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from src.core.config import settings
 
-def enviar_correo_recuperacion(destinatario: str):
-    enlace = f"{settings.FRONTEND_URL}/restablecer-contrasena?correo={destinatario}"
+
+def enviar_correo_recuperacion(destinatario: str, token: str):
+    enlace = f"{settings.FRONTEND_URL}/restablecer-contrasena?token={token}"
 
     mensaje = MIMEMultipart("alternative")
     mensaje["Subject"] = "Recuperación de contraseña - ThermalCheck"
@@ -15,7 +16,7 @@ def enviar_correo_recuperacion(destinatario: str):
     <div style="font-family: Arial, sans-serif; max-width: 500px; margin: auto;">
         <h2 style="color:#1a1a2e;">ThermalCheck</h2>
         <p>Recibimos una solicitud para restablecer tu contraseña.</p>
-        <p>Haz clic en el siguiente enlace para continuar:</p>
+        <p>Haz clic en el siguiente enlace para continuar. Vence en {settings.TOKEN_EXPIRACION_MINUTOS} minutos:</p>
         <a href="{enlace}" style="display:inline-block;padding:10px 20px;background:#1a1a2e;color:#fff;text-decoration:none;border-radius:6px;">
             Restablecer contraseña
         </a>

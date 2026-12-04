@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import { GaleriaProvider } from './context/GaleriaContext';
 
 import ProtectedRoute from './components/ProtectedRoute';
+import AvisoRequisitos from './components/AvisoRequisitos';
 
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
@@ -64,6 +65,7 @@ export default function App() {
     <LanguageProvider>
       <AuthProvider>
         <GaleriaProvider>
+          <AvisoRequisitos />
           <RouterProvider router={router} />
         </GaleriaProvider>
       </AuthProvider>

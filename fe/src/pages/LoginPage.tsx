@@ -9,6 +9,10 @@ import logo from '../assets/img/Themalcheck-logo.svg';
 import '../styles/styles.css';
 import '../styles/login.css';
 
+// "15 min" o "40 s"
+const formatearTiempo = (segundos: number): string =>
+  segundos >= 60 ? `${Math.ceil(segundos / 60)} min` : `${segundos} s`;
+
 const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
@@ -18,6 +22,7 @@ const LoginPage: React.FC = () => {
   const [correo, setCorreo] = useState('');
   const [contraseña, setContraseña] = useState('');
   const [error, setError] = useState('');
+  const [noRegistrado, setNoRegistrado] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
   const [mostrarClave, setMostrarClave] = useState(false);
@@ -28,6 +33,7 @@ const LoginPage: React.FC = () => {
 
   const iniciarSesion = async (claveAdmin?: string) => {
     setError('');
+    setNoRegistrado(false);
     setErrorClave('');
     setCargando(true);
 
@@ -43,11 +49,24 @@ const LoginPage: React.FC = () => {
         return;
       }
       setMostrarClave(false);
-      if (resultado.codigo === 'rol' && resultado.rolReal) {
+      if (resultado.codigo === 'bloqueado') {
+        // demasiados intentos fallidos: la cuenta está bloqueada temporalmente
+        const espera = resultado.segundosRestantes ? ` ${formatearTiempo(resultado.segundosRestantes)}` : '';
+        setError(`${t('login.errorBloqueado')}${espera}`);
+      } else if (resultado.codigo === 'noRegistrado') {
+        // el correo no existe: avisamos que no está registrado
+        setNoRegistrado(true);
+        setError(t('login.errorNoRegistrado'));
+      } else if (resultado.codigo === 'rol' && resultado.rolReal) {
         const rolReal = resultado.rolReal === 'admin' ? t('register.rol.admin') : t('register.rol.tecnico');
         setError(`${t('login.errorRol')} ${rolReal}`);
       } else {
-        setError(t('login.errorCredenciales'));
+        // contraseña incorrecta: se avisa cuántos intentos quedan antes del bloqueo
+        const quedan =
+          resultado.codigo === 'credenciales' && resultado.intentosRestantes !== undefined
+            ? `. ${t('login.intentosRestantes')} ${resultado.intentosRestantes}`
+            : '';
+        setError(`${t('login.errorCredenciales')}${quedan}`);
       }
       return;
     }
@@ -81,7 +100,19 @@ const LoginPage: React.FC = () => {
           <form onSubmit={handleSubmit}>
             <h2>{t('login.titulo')}</h2>
 
-            {error && <p className="mensaje-error">{error}</p>}
+            {error && (
+              <p className="mensaje-error">
+                {error}
+                {noRegistrado && (
+                  <>
+                    {' '}
+                    <Link to="/registro">
+                      <strong>{t('login.registrate')}</strong>
+                    </Link>
+                  </>
+                )}
+              </p>
+            )}
 
             <div className="selector-rol-inline">
               <button

@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     FRONTEND_URL: str = "http://localhost:5173"
     TOKEN_EXPIRACION_MINUTOS: int = 30
+    RECUPERACION_SECRET_KEY: str = ""  # obligatoria: sin ella el backend no genera enlaces
 
     class Config:
         env_file = ".env"

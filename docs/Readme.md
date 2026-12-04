@@ -33,6 +33,6 @@ Este directorio contiene la documentación funcional, no funcional, restriccione
 | **HU-008** | Detección de anomalías térmicas | Análisis y Alertas | Alta | RF006 | Implementado | [HU-008](./HUs/HU-008_deteccion_de_anomalias_termicas.md) |
 | **HU-009** | Generación de alertas térmicas | Análisis y Alertas | Alta | RF007 | Pendiente | [HU-009](./HUs/HU-009_generacion_de_alertas.md) |
 | **HU-010** | Generación de reportes PDF | Reportes | Alta | RF008 | Implementado | [HU-010](./HUs/HU-010_generacion_de_reportes.md) |
-| **HU-011** | Consulta de historial de análisis y reportes | Reportes | Media | RF009, RF010 | Parcialmente Implementado | [HU-011](./HUs/HU-011_consulta_de_historial_de_analisis.md) |
+| **HU-011** | Consulta de historial de análisis y reportes | Reportes | Media | RF009, RF010 | Implementado | [HU-011](./HUs/HU-011_consulta_de_historial_de_analisis.md) |
 | **HU-012** | Exportación de resultados | Reportes | Media | RF011 | Implementado | [HU-012](./HUs/HU-012_exportacion_de_resultados.md) |
 | **HU-013** | Herramientas del visor térmico | Visor térmico | Alta | RF003, RF012 | Implementado | [HU-013](./HUs/HU-013_herramientas_del_visor_termico.md) |

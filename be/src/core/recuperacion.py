@@ -1,16 +1,17 @@
-import smtplib
-from email.message import EmailMessage
-from email.utils import formataddr
 from urllib.parse import quote
+
+import requests
 
 from src.core.config import settings
 
+BREVO_URL = "https://api.brevo.com/v3/smtp/email"
+
 
 def enviar_correo_recuperacion(destinatario: str, token: str) -> None:
-    """Envía por Brevo (SMTP) el correo con el enlace para restablecer la contraseña."""
-    if not (settings.SMTP_USER and settings.SMTP_PASSWORD and settings.SMTP_FROM):
+    """Envía por la API de Brevo (HTTPS) el correo para restablecer la contraseña."""
+    if not (settings.BREVO_API_KEY and settings.SMTP_FROM):
         raise RuntimeError(
-            "Falta configurar SMTP_USER, SMTP_PASSWORD o SMTP_FROM en el archivo .env"
+            "Falta configurar BREVO_API_KEY o SMTP_FROM en el archivo .env"
         )
 
     enlace = (
@@ -19,13 +20,7 @@ def enviar_correo_recuperacion(destinatario: str, token: str) -> None:
     )
     minutos = settings.TOKEN_EXPIRACION_MINUTOS
 
-    mensaje = EmailMessage()
-    mensaje["Subject"] = "Recuperación de contraseña - ThermalCheck"
-    # El remitente es el correo verificado en Brevo, NO el login SMTP
-    mensaje["From"] = formataddr(("ThermalCheck", settings.SMTP_FROM))
-    mensaje["To"] = destinatario
-
-    mensaje.set_content(
+    texto = (
         "Hola,\n\n"
         "Recibimos una solicitud para restablecer la contraseña de tu cuenta "
         "de ThermalCheck.\n\n"
@@ -35,8 +30,7 @@ def enviar_correo_recuperacion(destinatario: str, token: str) -> None:
         "Equipo ThermalCheck"
     )
 
-    mensaje.add_alternative(
-        f"""\
+    html = f"""\
 <div style="font-family: Arial, sans-serif; max-width: 500px; margin: auto;">
     <h2 style="color:#1a1a2e;">ThermalCheck</h2>
     <p>Recibimos una solicitud para restablecer tu contraseña.</p>
@@ -51,15 +45,27 @@ def enviar_correo_recuperacion(destinatario: str, token: str) -> None:
         Si no solicitaste esto, puedes ignorar este correo.
     </p>
 </div>
-""",
-        subtype="html",
+"""
+
+    respuesta = requests.post(
+        BREVO_URL,
+        headers={
+            "api-key": settings.BREVO_API_KEY,
+            "accept": "application/json",
+            "content-type": "application/json",
+        },
+        json={
+            # El remitente debe ser el verificado en Brevo
+            "sender": {"name": "ThermalCheck", "email": settings.SMTP_FROM},
+            "to": [{"email": destinatario}],
+            "subject": "Recuperación de contraseña - ThermalCheck",
+            "htmlContent": html,
+            "textContent": texto,
+        },
+        timeout=20,
     )
 
-    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=20) as servidor:
-        servidor.starttls()
-        servidor.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
-        servidor.send_message(
-            mensaje,
-            from_addr=settings.SMTP_FROM,
-            to_addrs=[destinatario],
+    if not respuesta.ok:
+        raise RuntimeError(
+            f"Brevo rechazó el envío ({respuesta.status_code}): {respuesta.text}"
         )

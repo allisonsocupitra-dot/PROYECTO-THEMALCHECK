@@ -22,11 +22,8 @@ class Settings(BaseSettings):
             f"@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
         )
 
-    # --- Recuperación de contraseña (Brevo) ---
-    SMTP_HOST: str = "smtp-relay.brevo.com"
-    SMTP_PORT: int = 587
-    SMTP_USER: str = ""
-    SMTP_PASSWORD: str = ""
+    # --- Recuperación de contraseña (Brevo, API HTTPS) ---
+    BREVO_API_KEY: str = ""
     SMTP_FROM: str = ""  # remitente verificado en Brevo
     FRONTEND_URL: str = "http://localhost"
     TOKEN_EXPIRACION_MINUTOS: int = 30
@@ -34,6 +31,7 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+        extra = "ignore"
 
 
 settings = Settings()
